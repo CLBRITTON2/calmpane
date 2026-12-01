@@ -1199,7 +1199,12 @@ func (m zenModel) withEntries(entries []claudecode.DialogueEntry, queueOperation
 		if entry.Kind != claudecode.PromptEntry && entry.Kind != claudecode.CommandEntry {
 			continue
 		}
-		if bandIndex := m.earlyPromptIndex(entry.Text); bandIndex >= 0 {
+		bandIndex := m.earlyPromptIndex(entry.Text)
+		if bandIndex < 0 && entry.Kind == claudecode.PromptEntry {
+			// Claude Code strips invisible characters from a prompt before recording it
+			bandIndex = slices.IndexFunc(m.earlyPrompts, func(early earlyPrompt) bool { return !early.queued })
+		}
+		if bandIndex >= 0 {
 			m = m.withEntryPastes(firstNew+index, m.earlyPrompts[bandIndex].pastes).withEarlyPromptRemovedAt(bandIndex)
 		}
 	}

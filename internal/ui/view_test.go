@@ -868,6 +868,16 @@ func TestQueuedPrompts(t *testing.T) {
 	t.Run("removeDroppedByHookRemovesQueuedBand", removeDroppedByHookRemovesQueuedBand)
 	t.Run("enqueueBeforePromptEntryLeavesEarlyPromptUnqueued", enqueueBeforePromptEntryLeavesEarlyPromptUnqueued)
 	t.Run("enqueueAfterPromptEntryMarksEarlyPromptQueued", enqueueAfterPromptEntryMarksEarlyPromptQueued)
+	t.Run("promptEntryMatchingNoBandRemovesOldestUnqueuedBand", promptEntryMatchingNoBandRemovesOldestUnqueuedBand)
+}
+
+func promptEntryMatchingNoBandRemovesOldestUnqueuedBand(t *testing.T) {
+	model := modelWithSentPrompts([]string{"first one", "zero​width", "third one"}).withEntries(nil, []placedQueueOperation{
+		{QueueOperation: claudecode.QueueOperation{Operation: "enqueue", Text: "first one"}},
+	})
+	recorded := model.withEntries([]claudecode.DialogueEntry{{Kind: claudecode.PromptEntry, Text: "zerowidth"}}, nil)
+	earlyPrompts := recorded.earlyPrompts
+	require.Equal(t, []earlyPrompt{{text: "first one", queued: true}, {text: "third one", queued: false}}, earlyPrompts)
 }
 
 func enqueueAddsNoteRowUnderBandWithItsTextAndMatchingRemoveDropsIt(t *testing.T) {
