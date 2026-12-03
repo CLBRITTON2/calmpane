@@ -252,6 +252,14 @@ func (a *Agent) WaitForSessionID() (string, error) {
 		}
 		select {
 		case <-a.exited:
+			// The SessionStart hook can have run since the state was read
+			finalState, err := a.state()
+			if err != nil {
+				return "", err
+			}
+			if finalState.sessionID != "" {
+				return finalState.sessionID, nil
+			}
 			lastScreenRows := []string{}
 			for _, row := range strings.Split(ansi.Strip(a.emulator.Render()), "\n") {
 				if text := strings.TrimRight(row, " \r"); text != "" {

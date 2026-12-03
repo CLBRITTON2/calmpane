@@ -67,6 +67,10 @@ func (v agentScreenSwitchingView) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		v.trustDialogShown = trustDialogShown
 		return v, waitForAgentScreenChange(v.agent)
 	case agentExitedMsg:
+		// followAgentSession's fatal for an agent that exited before its session can arrive after this message
+		if _, err := v.agent.WaitForSessionID(); err != nil {
+			v.zen.fatal = err
+		}
 		return v, tea.Quit
 	case tea.WindowSizeMsg:
 		if err := v.agent.Resize(msg.Width, msg.Height); err != nil {
