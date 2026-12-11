@@ -13,8 +13,12 @@ import (
 	"github.com/CLBRITTON2/calmpane/internal/herdr"
 )
 
+// Without Main, each fake herdr call would rerun the whole test suite, whose Fake calls spawn more children.
+var mainRan bool
+
 // Main runs the tests, or acts as herdr's CLI when a test started the test binary as herdr.
 func Main(m *testing.M) {
+	mainRan = true
 	if fakeDir := os.Getenv(FakeDirEnv); fakeDir != "" {
 		if err := runFakeHerdr(fakeDir, os.Args[1:]); err != nil {
 			fmt.Fprintln(os.Stderr, err)
@@ -144,7 +148,10 @@ func runFakeHerdr(fakeDir string, arguments []string) error {
 	return os.WriteFile(panesFile, panesJSON, 0o644)
 }
 
-func Fake(t *testing.T, panes []herdr.Pane) (herdr.CLI, func() []string) {
+func Fake(t testing.TB, panes []herdr.Pane) (herdr.CLI, func() []string) {
+	if !mainRan {
+		t.Fatal("herdrtest.Fake needs a TestMain in the calling package that calls herdrtest.Main(m)")
+	}
 	fakeDir := t.TempDir()
 	panesJSON, err := json.Marshal(panes)
 	if err != nil {
